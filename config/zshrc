@@ -2,7 +2,10 @@
 # USER PATH
 # ============================================================
 
-export PATH="$HOME/.local/bin:$PATH"
+typeset -U path
+path=("$HOME/.local/bin" "${path[@]}")
+export EDITOR=nvim
+export VISUAL=nvim
 
 # ============================================================
 # ZSH BOOTSTRAP CONFIGURATION
@@ -32,6 +35,9 @@ plugins=(
     systemd
     ssh
     fzf
+    command-not-found
+    colored-man-pages
+    you-should-use
     zsh-autosuggestions
     zsh-completions
     zsh-syntax-highlighting
@@ -89,15 +95,18 @@ bindkey '^[[1;5C' forward-word
 # COMPLETION
 # ============================================================
 
-autoload -Uz compinit
-compinit
+# Oh My Zsh initialise déjà la complétion.
+if (( ! $+functions[compdef] )); then
+    autoload -Uz compinit
+    compinit
+fi
 
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*' file-sort modification
 
-if [[ -n "$LS_COLORS" ]]; then
+if [[ -n "${LS_COLORS:-}" ]]; then
     zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 fi
 
@@ -135,9 +144,11 @@ alias ....='cd ../../..'
 
 alias cl='clear'
 
-alias update='sudo apt update'
-alias upgrade='sudo apt upgrade'
-alias install='sudo apt install'
+if (( $+commands[apt-get] && $+commands[apt] )); then
+    alias update='sudo apt update'
+    alias upgrade='sudo apt upgrade'
+    alias install='sudo apt install'
+fi
 
 
 # ============================================================

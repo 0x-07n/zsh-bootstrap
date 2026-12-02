@@ -1,1 +1,56 @@
+# zsh-bootstrap
+
+Installe un environnement Zsh avec Oh My Zsh, Starship et les outils de ligne
+de commande sur Debian et Ubuntu (APT), Fedora (DNF), Arch Linux (Pacman) et
+openSUSE (Zypper), y compris sous WSL avec une distribution compatible.
+
+## Installation et mise à jour
+
+Pour installer depuis GitHub, exécutez cette commande.
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/0x-07n/zsh-bootstrap/main/install.sh | bash
+```
+
+Depuis un clone local, exécutez `bash install.sh --local`. Pour installer dans
+`${XDG_DATA_HOME:-~/.local/share}/zsh-bootstrap`, exécutez `bash install.sh`.
+L'installation demande les droits administrateur uniquement pour les opérations
+du gestionnaire de paquets qui en ont besoin. Elle vous propose de définir Zsh
+comme shell de connexion. Exécutez ensuite `exec zsh`.
+
+Depuis le dépôt installé, lancez `bash update.sh`, ou `zsh-bootstrap update`.
+La mise à jour récupère le dépôt, installe les dépendances manquantes et
+actualise les configurations. Si votre copie de `update.sh` date d'avant
+cette évolution, récupérez d'abord sa nouvelle version avec
+`git pull --ff-only && bash update.sh` depuis le dépôt installé.
+
+Starship et les icônes de terminal utilisent les glyphes Nerd Fonts. Sélectionnez
+une Nerd Font dans les réglages de votre terminal, côté Windows si vous utilisez
+Windows Terminal avec WSL.
+
+## Configuration
+
+- Oh My Zsh active notamment `command-not-found`, `colored-man-pages` et
+  `you-should-use`. Le premier interroge le service de la distribution. Sous
+  Fedora, PackageKit utilise le bus système, qui peut être absent sous WSL.
+- Sur APT, `update`, `upgrade` et `install` appellent les commandes APT
+  correspondantes avec `sudo`.
+- Vim et Neovim sont installés, et `EDITOR` et `VISUAL` pointent vers `nvim`.
+  Les deux éditeurs chargent le même fichier Vimscript via leur répertoire
+  `after/plugin`. Un nouveau fichier `.sh` reçoit le shebang `#!/bin/bash`
+  suivi de deux lignes vides, avec le curseur en troisième ligne. La première
+  sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
+  propriétaire. Les scripts déjà présents sont ouverts normalement.
+
+## Désinstallation
+
+Exécutez `zsh-bootstrap uninstall` ou `bash uninstall.sh` depuis le dépôt
+installé. La commande restaure les fichiers personnels remplacés pendant
+l'installation et conserve les fichiers modifiés depuis le dernier déploiement.
+Les sauvegardes sont stockées dans
+`${XDG_STATE_HOME:-~/.local/state}/zsh-bootstrap`. Les sauvegardes produites
+par les anciennes versions restent à leur emplacement d’origine.
+
+La désinstallation retire les liens gérés et les clones de plugins créés par
+zsh-bootstrap qui sont restés intacts. Elle conserve le dépôt, Oh My Zsh,
+Starship, les polices et les paquets système.

@@ -2,7 +2,7 @@
 
 set -Eeuo pipefail
 
-INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/zsh-bootstrap"
+INSTALL_DIR="$(dirname "$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")")"
 
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
@@ -75,7 +75,9 @@ doctor() {
     check_command git
     check_command starship
     check_command fzf
-    check_command eza
+    check_command vim
+    check_command nvim
+    command -v eza >/dev/null 2>&1 || warning "eza : optionnel, introuvable"
 
 
     if command -v batcat >/dev/null 2>&1; then
@@ -106,7 +108,7 @@ doctor() {
     fi
 
 
-    if [[ -f "$HOME/.config/starship.toml" ]]; then
+    if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml" ]]; then
         success "starship.toml présent"
     else
         error "starship.toml absent"
@@ -117,7 +119,8 @@ doctor() {
     for plugin in \
         zsh-autosuggestions \
         zsh-syntax-highlighting \
-        zsh-completions
+        zsh-completions \
+        you-should-use
     do
 
         if [[ -d "$HOME/.oh-my-zsh/custom/plugins/$plugin" ]]; then
