@@ -12,6 +12,8 @@ export VISUAL=nvim
 # ============================================================
 
 () {
+    emulate -L zsh
+    unsetopt xtrace allexport
     [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} &&
         -t 0 && -t 2 && -n ${TERM:-} && $TERM != dumb &&
         ${ZSH_BOOTSTRAP_SUDO_AUTH:-1} != 0 ]] || return 0
@@ -28,13 +30,15 @@ export VISUAL=nvim
         '|       Ctrl+C pour ouvrir Zsh         |'
         '+--------------------------------------+'
     )
-    local line indentation
-    local -i width=${#illustration[1]} left=0 top=0
+    local line indentation password
+    local -i width=${#illustration[1]} left=0 prompt_row=0 attempt
+    local warning='! Authentification sudo refusée.'
 
     if (( COLUMNS >= width && LINES >= ${#illustration} + 2 )); then
         left=$(( (COLUMNS - width) / 2 ))
-        top=$(( (LINES - ${#illustration} - 2) / 2 ))
-        printf '\033[2J\033[%d;1H' "$(( top + 1 ))" >&2
+        local -i first_row=$(( (LINES - ${#illustration} - 2) / 2 + 1 ))
+        prompt_row=$(( first_row + ${#illustration} ))
+        printf '\033[2J\033[%d;1H' "$first_row" >&2
         for line in "${illustration[@]}"; do
             printf '%*s%s\n' "$left" '' "$line" >&2
         done
@@ -43,8 +47,31 @@ export VISUAL=nvim
     printf -v indentation '%*s' "$left" ''
     # Keep loading .zshrc when Ctrl+C cancels the sudo prompt.
     setopt localtraps
-    trap ':' INT
-    command sudo -v -p "${indentation}Mot de passe sudo (%p) : " || return 0
+    trap 'printf "\n" >&2; return 0' INT
+    for attempt in 1 2 3; do
+        if (( prompt_row )); then
+            printf '\033[%d;1H\033[2K' "$prompt_row" >&2
+        fi
+        printf '%sMot de passe sudo : ' "$indentation" >&2
+        if ! IFS= read -rs password; then
+            printf '\n' >&2
+            return 0
+        fi
+        printf '\n' >&2
+
+        # A pipe keeps the password out of command arguments and files.
+        if command sudo -S -p '' -v < <(printf '%s\n' "$password") >/dev/null 2>&1; then
+            unset password
+            printf '\033[2J\033[H' >&2
+            return 0
+        fi
+        unset password
+        if (( prompt_row )); then
+            printf '\033[%d;1H\033[2K' "$(( prompt_row + 1 ))" >&2
+        fi
+        printf '%s%s\n' "$indentation" "$warning" >&2
+    done
+    return 0
 }
 
 

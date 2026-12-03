@@ -31,8 +31,10 @@ Windows Terminal avec WSL.
 ## Configuration
 
 À l'ouverture d'un Zsh interactif dans un terminal, un écran ASCII centré
-propose de valider l'authentification sudo. Sudo lit directement le mot de
-passe sans l'afficher. Une validation déjà en cache évite l'écran. Les
+propose de valider l'authentification sudo. Le mot de passe est masqué et
+transmis à sudo. Après une erreur, un avertissement apparaît sous le champ.
+Après validation, le terminal est effacé avant d'afficher l'invite Zsh.
+Une validation déjà en cache évite l'écran. Les
 commandes suivantes profitent du cache aussi longtemps que le prévoit la
 configuration sudo de la machine.
 
