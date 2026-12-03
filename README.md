@@ -42,7 +42,26 @@ Windows Terminal avec WSL.
   sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
   propriétaire. Les scripts déjà présents sont ouverts normalement.
 
+## Fond animé dans Windows Terminal (WSL)
+
+Depuis l’onglet WSL à personnaliser, lancez `zsh-bootstrap background`.
+Le menu propose trois GIF de mains en ASCII et une option sans fond
+zsh-bootstrap. Vous pouvez aussi choisir directement avec
+`zsh-bootstrap background ascii`, `zsh-bootstrap background couleur`,
+`zsh-bootstrap background peau` ou `zsh-bootstrap background none`.
+
+La commande cible le profil de l’onglet courant et requiert Windows Terminal
+1.24 ou plus récent. Elle installe un fragment par profil et copie le GIF choisi
+depuis le dépôt. Redémarrez Windows Terminal pour recharger le profil. Si un
+fond est déjà défini directement dans les paramètres du profil, retirez-le
+dans l’interface de Windows Terminal pour donner la priorité au fragment.
+L’option `none` retire le fragment et rétablit l’apparence définie par vos
+paramètres Windows Terminal.
+
 ## Désinstallation
+
+Si vous avez activé un fond animé, retirez-le avec
+`zsh-bootstrap background none` depuis chaque profil concerné.
 
 Exécutez `zsh-bootstrap uninstall` ou `bash uninstall.sh` depuis le dépôt
 installé. La commande restaure les fichiers personnels remplacés pendant

@@ -39,6 +39,7 @@ Usage:
 
 Commands:
   update       Update zsh-bootstrap and plugins
+  background   Choose an ASCII background for the current WSL profile
   uninstall    Disable bootstrap configuration
   doctor       Check installation health
   version      Show installed repository revision
@@ -149,6 +150,11 @@ case "${1:-help}" in
 
     update)
         exec bash "$INSTALL_DIR/update.sh"
+        ;;
+
+    background)
+        shift
+        exec bash "$INSTALL_DIR/config/terminal-background.sh" "$@"
         ;;
 
     uninstall)
