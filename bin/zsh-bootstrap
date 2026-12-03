@@ -117,6 +117,7 @@ doctor() {
     fi
 
 
+    local plugin_dir="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
     for plugin in \
         zsh-autosuggestions \
         zsh-syntax-highlighting \
@@ -124,7 +125,7 @@ doctor() {
         you-should-use
     do
 
-        if [[ -d "$HOME/.oh-my-zsh/custom/plugins/$plugin" ]]; then
+        if [[ -f "$plugin_dir/$plugin/$plugin.plugin.zsh" || -f "$plugin_dir/$plugin/_$plugin" ]]; then
             success "$plugin installé"
         else
             error "$plugin absent"

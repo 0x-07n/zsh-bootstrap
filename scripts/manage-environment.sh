@@ -2,7 +2,8 @@
 
 BOOTSTRAP_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-bootstrap"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-PLUGIN_HOME="$HOME/.oh-my-zsh/custom/plugins"
+DEFAULT_PLUGIN_HOME="$HOME/.oh-my-zsh/custom/plugins"
+PLUGIN_HOME="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins"
 
 init_state() {
     mkdir -p "$BOOTSTRAP_STATE"
@@ -112,13 +113,17 @@ install_plugin() {
     local directory="$PLUGIN_HOME/$name" record="$BOOTSTRAP_STATE/plugins/$name"
     local old_refs
 
-    if ! path_exists "$directory"; then
+    if ! path_exists "$directory" ||
+        [[ -d "$directory" && ! -L "$directory" && -z $(ls -A -- "$directory") ]]; then
         git clone --depth=1 "$url" "$directory"
         plugin_refs "$directory" > "$record"
+        printf '%s\n' "$directory" > "$record.path"
     elif [[ ! -L "$directory" && -d "$directory/.git" &&
         $(git -C "$directory" config --get remote.origin.url 2>/dev/null) == "$url" ]]; then
         old_refs=$(plugin_refs "$directory")
-        if git -C "$directory" pull --ff-only && [[ -f "$record" && $(<"$record") == "$old_refs" ]]; then
+        if git -C "$directory" pull --ff-only && [[ -f "$record" && $(<"$record") == "$old_refs" ]] &&
+            { [[ -f "$record.path" && $(<"$record.path") == "$directory" ]] ||
+              [[ ! -f "$record.path" && "$PLUGIN_HOME" == "$DEFAULT_PLUGIN_HOME" ]]; }; then
             plugin_refs "$directory" > "$record"
         fi
     fi
@@ -138,6 +143,11 @@ install_shell_components() {
     install_plugin zsh-syntax-highlighting https://github.com/zsh-users/zsh-syntax-highlighting.git
     install_plugin zsh-completions https://github.com/zsh-users/zsh-completions.git
     install_plugin you-should-use https://github.com/MichaelAquilina/zsh-you-should-use.git
+    if [[ ! -f "$PLUGIN_HOME/you-should-use/you-should-use.plugin.zsh" ]]; then
+        printf '[ERROR] you-should-use incomplet dans %s. Déplacez ce dossier, puis relancez la mise à jour.\n' \
+            "$PLUGIN_HOME/you-should-use" >&2
+        return 1
+    fi
 
     if ! command -v starship >/dev/null 2>&1; then
         curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
@@ -165,14 +175,17 @@ remove_environment() {
     done
 
     for record in "$BOOTSTRAP_STATE"/plugins/*; do
-        [[ -f "$record" ]] || continue
-        destination="$PLUGIN_HOME/${record##*/}"
+        [[ -f "$record" && "$record" != *.path ]] || continue
+        destination="$DEFAULT_PLUGIN_HOME/${record##*/}"
+        if [[ -f "$record.path" ]]; then
+            destination=$(<"$record.path")
+        fi
         if [[ ! -L "$destination" && -d "$destination/.git" ]] &&
             refs=$(plugin_refs "$destination") &&
             changes=$(git -C "$destination" status --porcelain --untracked-files=all --ignored) &&
             [[ "$refs" == "$(<"$record")" && -z "$changes" ]]; then
             rm -rf -- "$destination"
         fi
-        rm -- "$record"
+        rm -f -- "$record" "$record.path"
     done
 }
