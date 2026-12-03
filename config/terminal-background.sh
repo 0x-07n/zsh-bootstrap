@@ -54,7 +54,7 @@ if [[ -n "$image" ]]; then
         cp -- "$assets_dir/$image" "$temp_dir/$image"
         mv -Tf -- "$temp_dir/$image" "$folder/$image"
     fi
-    printf '{\n  "profiles": [{\n    "updates": "%s",\n    "backgroundImage": "%s",\n    "backgroundImageOpacity": 0.18,\n    "backgroundImageStretchMode": "uniformToFill"\n  }]\n}\n' \
+    printf '{\n  "profiles": [{\n    "updates": "%s",\n    "backgroundImage": "%s",\n    "backgroundImageOpacity": 0.5,\n    "backgroundImageStretchMode": "uniformToFill"\n  }]\n}\n' \
         "$profile_id" "$image" > "$temp_dir/background.json"
     if ! cmp -s -- "$temp_dir/background.json" "$fragment"; then
         mv -Tf -- "$temp_dir/background.json" "$fragment"
