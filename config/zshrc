@@ -8,8 +8,44 @@ export EDITOR=nvim
 export VISUAL=nvim
 
 # ============================================================
-# ZSH BOOTSTRAP CONFIGURATION
+# SUDO AT STARTUP
 # ============================================================
+
+() {
+    [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} &&
+        -t 0 && -t 2 && -n ${TERM:-} && $TERM != dumb &&
+        ${ZSH_BOOTSTRAP_SUDO_AUTH:-1} != 0 ]] || return 0
+    (( EUID != 0 && $+commands[sudo] )) || return 0
+    command sudo -n -v >/dev/null 2>&1 && return 0
+
+    local -a illustration=(
+        '+--------------------------------------+'
+        '|                .----.                |'
+        '|               /      \               |'
+        '|              [___()==_]              |'
+        '|                                      |'
+        '|         Authentification sudo        |'
+        '|       Ctrl+C pour ouvrir Zsh         |'
+        '+--------------------------------------+'
+    )
+    local line indentation
+    local -i width=${#illustration[1]} left=0 top=0
+
+    if (( COLUMNS >= width && LINES >= ${#illustration} + 2 )); then
+        left=$(( (COLUMNS - width) / 2 ))
+        top=$(( (LINES - ${#illustration} - 2) / 2 ))
+        printf '\033[2J\033[%d;1H' "$(( top + 1 ))" >&2
+        for line in "${illustration[@]}"; do
+            printf '%*s%s\n' "$left" '' "$line" >&2
+        done
+    fi
+
+    printf -v indentation '%*s' "$left" ''
+    # Keep loading .zshrc when Ctrl+C cancels the sudo prompt.
+    setopt localtraps
+    trap ':' INT
+    command sudo -v -p "${indentation}Mot de passe sudo (%p) : " || return 0
+}
 
 
 # ============================================================

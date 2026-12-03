@@ -30,6 +30,16 @@ Windows Terminal avec WSL.
 
 ## Configuration
 
+À l'ouverture d'un Zsh interactif dans un terminal, un écran ASCII centré
+propose de valider l'authentification sudo. Sudo lit directement le mot de
+passe sans l'afficher. Une validation déjà en cache évite l'écran. Les
+commandes suivantes profitent du cache aussi longtemps que le prévoit la
+configuration sudo de la machine.
+
+Appuyez sur `Ctrl+C` pour accéder au shell sans valider sudo. Pour désactiver
+l'écran à chaque démarrage, ajoutez `export ZSH_BOOTSTRAP_SUDO_AUTH=0` à
+`~/.zshenv`.
+
 - Oh My Zsh active notamment `command-not-found`, `colored-man-pages` et
   `you-should-use`. Le premier interroge le service de la distribution. Sous
   Fedora, PackageKit utilise le bus système, qui peut être absent sous WSL.
