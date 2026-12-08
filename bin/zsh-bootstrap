@@ -39,7 +39,7 @@ Usage:
 
 Commands:
   update       Update zsh-bootstrap and plugins
-  background   Choose ASCII artwork for Zsh or Windows Terminal
+  background   Choose an ASCII background for the current WSL profile
   uninstall    Disable bootstrap configuration
   doctor       Check installation health
   version      Show installed repository revision

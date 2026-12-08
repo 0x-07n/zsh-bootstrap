@@ -76,46 +76,6 @@ export VISUAL=nvim
 
 
 # ============================================================
-# TERMINAL BACKGROUND
-# ============================================================
-
-() {
-    emulate -L zsh
-    [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} &&
-        -t 0 && -t 1 && -n ${TERM:-} && $TERM != dumb ]] || return 0
-
-    local windows_profile='^\{[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\}$'
-    if [[ -n ${WSL_DISTRO_NAME:-} && ${WT_PROFILE_ID:-} =~ $windows_profile ]]; then
-        return 0
-    fi
-
-    local background_file="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-bootstrap/background"
-    local choice
-    [[ -f $background_file ]] && IFS= read -r choice < "$background_file" || return 0
-    local artwork
-    case $choice in
-        ascii) artwork=mains-ascii.txt ;;
-        couleur|peau) artwork=mains-ascii-$choice.txt ;;
-        *) return 0 ;;
-    esac
-
-    # Les aperçus des GIF occupent 64 colonnes sur 18 lignes.
-    (( COLUMNS >= 64 && LINES > 18 )) || return 0
-    local bootstrap=${commands[zsh-bootstrap]:-}
-    [[ -n $bootstrap ]] || return 0
-    bootstrap=${bootstrap:A}
-    local preview="${bootstrap:h:h}/config/ascii/$artwork"
-    [[ -r $preview ]] || return 0
-
-    local line
-    local -i indentation=$(( (COLUMNS - 64) / 2 ))
-    while IFS= read -r line; do
-        printf '%*s%b\n' "$indentation" '' "$line"
-    done < "$preview"
-}
-
-
-# ============================================================
 # OH MY ZSH
 # ============================================================
 
