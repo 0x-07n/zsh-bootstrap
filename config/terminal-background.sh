@@ -11,13 +11,16 @@ if [[ ${1:-} == --help ]]; then
     exit 0
 fi
 
-if [[ -z "${WSL_DISTRO_NAME:-}" || ! ${WT_PROFILE_ID:-} =~ ^\{[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\}$ ]]; then
-    fail "Lancez cette commande depuis l’onglet WSL à personnaliser dans Windows Terminal."
+windows_terminal=false
+heading='Illustration de démarrage Zsh (Linux)'
+if [[ -n "${WSL_DISTRO_NAME:-}" && ${WT_PROFILE_ID:-} =~ ^\{[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\}$ ]]; then
+    windows_terminal=true
+    heading="Fond Windows Terminal ($WSL_DISTRO_NAME)"
 fi
 
 choice=${1:-}
 if [[ -z "$choice" ]]; then
-    printf '%s\n' "Fond Windows Terminal ($WSL_DISTRO_NAME)" \
+    printf '%s\n' "$heading" \
         '  0. Aucun fond zsh-bootstrap' \
         '  1. Mains ASCII' \
         '  2. Mains ASCII en couleur' \
@@ -26,12 +29,27 @@ if [[ -z "$choice" ]]; then
 fi
 
 case "$choice" in
-    0|none) image= ;;
-    1|ascii) image=mains-ascii.gif ;;
-    2|couleur) image=mains-ascii-couleur.gif ;;
-    3|peau) image=mains-ascii-peau.gif ;;
+    0|none) choice=none; image= ;;
+    1|ascii) choice=ascii; image=mains-ascii.gif ;;
+    2|couleur) choice=couleur; image=mains-ascii-couleur.gif ;;
+    3|peau) choice=peau; image=mains-ascii-peau.gif ;;
     *) fail "Choix inconnu. Utilisez 0, 1, 2 ou 3." ;;
 esac
+
+if ! "$windows_terminal"; then
+    state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-bootstrap"
+    if [[ "$choice" == none ]]; then
+        rm -f -- "$state_dir/background"
+    else
+        mkdir -p -- "$state_dir"
+        temp_file=$(mktemp -- "$state_dir/.background.XXXXXX")
+        trap 'rm -f -- "$temp_file"' EXIT
+        printf '%s\n' "$choice" > "$temp_file"
+        mv -Tf -- "$temp_file" "$state_dir/background"
+    fi
+    printf '%s\n' 'Choix enregistré. Ouvrez un nouveau Zsh pour voir le résultat.'
+    exit 0
+fi
 
 windows_local_appdata=$(powershell.exe -NoProfile -NonInteractive -Command \
     '[Console]::Write([Environment]::GetFolderPath("LocalApplicationData"))') ||

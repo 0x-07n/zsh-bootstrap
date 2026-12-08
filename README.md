@@ -54,14 +54,25 @@ l'écran à chaque démarrage, ajoutez `export ZSH_BOOTSTRAP_SUDO_AUTH=0` à
   sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
   propriétaire. Les scripts déjà présents sont ouverts normalement.
 
-## Fond animé dans Windows Terminal (WSL)
+## Illustration de terminal
 
-Depuis l’onglet WSL à personnaliser, lancez `zsh-bootstrap background`.
-Le menu propose trois GIF de mains en ASCII et une option sans fond
-zsh-bootstrap. Vous pouvez aussi choisir directement avec
+Lancez `zsh-bootstrap background` dans le terminal à personnaliser.
+Le menu propose trois styles de mains en ASCII et une option pour les
+désactiver. Vous pouvez aussi choisir directement avec
 `zsh-bootstrap background ascii`, `zsh-bootstrap background couleur`,
 `zsh-bootstrap background peau` ou `zsh-bootstrap background none`.
 
+### Terminal Linux
+
+Sur Linux, y compris dans une console texte, le choix s’applique aux nouvelles
+sessions Zsh interactives du compte. L’illustration statique s’affiche
+au-dessus de l’invite. Elle utilise du texte et les couleurs du terminal,
+sans dépendance supplémentaire. Le même affichage est disponible sous WSL
+quand la session ne fournit pas de profil Windows Terminal.
+
+### Windows Terminal (WSL)
+
+Depuis un onglet WSL dans Windows Terminal, les trois styles sont des GIF animés.
 La commande cible le profil de l’onglet courant et requiert Windows Terminal
 1.24 ou plus récent. Elle installe un fragment par profil et copie le GIF choisi
 depuis le dépôt. Redémarrez Windows Terminal pour recharger le profil. Si un
@@ -72,7 +83,7 @@ paramètres Windows Terminal.
 
 ## Désinstallation
 
-Si vous avez activé un fond animé, retirez-le avec
+Si vous avez activé un fond animé sous WSL, retirez-le avec
 `zsh-bootstrap background none` depuis chaque profil concerné.
 
 Exécutez `zsh-bootstrap uninstall` ou `bash uninstall.sh` depuis le dépôt

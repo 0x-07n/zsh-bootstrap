@@ -76,6 +76,60 @@ export VISUAL=nvim
 
 
 # ============================================================
+# TERMINAL BACKGROUND
+# ============================================================
+
+() {
+    emulate -L zsh
+    [[ -o interactive && -z ${ZSH_EXECUTION_STRING:-} &&
+        -t 0 && -t 1 && -n ${TERM:-} && $TERM != dumb ]] || return 0
+
+    local windows_profile='^\{[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\}$'
+    if [[ -n ${WSL_DISTRO_NAME:-} && ${WT_PROFILE_ID:-} =~ $windows_profile ]]; then
+        return 0
+    fi
+
+    local background_file="${XDG_STATE_HOME:-$HOME/.local/state}/zsh-bootstrap/background"
+    local choice
+    [[ -f $background_file ]] && IFS= read -r choice < "$background_file" || return 0
+    case $choice in
+        ascii|couleur|peau) ;;
+        *) return 0 ;;
+    esac
+
+    local -a hands=(
+        '     _ _                       _ _'
+        '   _| | |_                   _| | |_'
+        '  | | | | |                 | | | | |'
+        '  | | | | | _             _ | | | | |'
+        '  |       |/ |           | \|       |'
+        '  |         /             \         |'
+        '   \       /               \       /'
+        '    |_____|                 |_____|'
+    )
+    (( COLUMNS >= 37 && LINES > ${#hands} )) || return 0
+
+    local -a colors=(cyan magenta blue green yellow red cyan magenta)
+    local line color
+    local -i row=1 indentation=$(( (COLUMNS - 37) / 2 ))
+    for line in "${hands[@]}"; do
+        color=''
+        case $choice in
+            couleur) color=${colors[row]} ;;
+            peau) color=yellow ;;
+        esac
+        printf '%*s' "$indentation" ''
+        if [[ -n $color ]]; then
+            print -rP -- "%F{$color}$line%f"
+        else
+            print -r -- "$line"
+        fi
+        (( ++row ))
+    done
+}
+
+
+# ============================================================
 # OH MY ZSH
 # ============================================================
 
