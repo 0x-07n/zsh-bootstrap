@@ -65,10 +65,11 @@ désactiver. Vous pouvez aussi choisir directement avec
 ### Terminal Linux
 
 Sur Linux, y compris dans une console texte, le choix s’applique aux nouvelles
-sessions Zsh interactives du compte. L’illustration statique s’affiche
-au-dessus de l’invite. Elle utilise du texte et les couleurs du terminal,
-sans dépendance supplémentaire. Le même affichage est disponible sous WSL
-quand la session ne fournit pas de profil Windows Terminal.
+sessions Zsh interactives du compte. Une image du GIF d’origine est convertie
+en caractères et en couleurs de terminal, puis affichée au-dessus de l’invite.
+Cet aperçu statique nécessite au moins 64 colonnes et 19 lignes. Le même
+affichage est disponible sous WSL quand la session ne fournit pas de profil
+Windows Terminal.
 
 ### Windows Terminal (WSL)
 

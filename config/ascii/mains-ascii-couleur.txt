@@ -1,0 +1,18 @@
+               \e[35m.                             \e[36m.\e[0m
+             \e[35m.                                 \e[36m.\e[0m
+           \e[35m.:.                                  \e[36m,\e[0m
+     \e[35m.:s5553H99#M52srr                           \e[36m,\e[0m
+ \e[35m,isA2222222G&&@@@@@@\e[36m@@\e[35mA,\e[0m
+\e[35m:rXAAXrsXXX,rB@@@@h3HG\e[36m9999BX                    .irsAXrXXA25AAXs\e[0m
+\e[35mirrri:;::.   ihHGB@HX; \e[36m:\e[35ms\e[36mAS@G       .2hMSG#SSSGGB@@&&#523hh3AXXs\e[0m
+\e[35m;::::,   .        iH@\e[36m@H\e[35m:i\e[36mGsr#A      ,332riXrh9#SB#G#G2:;252AAXXr\e[0m
+\e[35m,        .          \e[36mA3\e[35m3  \e[36mAGr               3S9HhM5XXiirr.  ,irii\e[0m
+         \e[35m.                                \e[36m:BGHG;MM52r:\e[0m
+   \e[35m.     ,                                 \e[36mGSBs:#i\e[0m
+  \e[35m.;.,,,.:i :.                   \e[36m,      .  s3A  r  .\e[0m
+   \e[35m:..... ;,                     ,     \e[36m..         ,\e[0m
+   \e[35m:,,,,,.,:,.                   \e[36m,      .        , ..\e[0m
+   \e[35m.        ..                                 \e[36m,;:::  ir;.    .\e[0m
+  \e[35m.;,,,:,,:  :,                               \e[36m.  .      .: ,.\e[0m
+   \e[35m:,.          .\e[0m
+                   \e[35m.\e[0m
