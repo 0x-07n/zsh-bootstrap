@@ -54,6 +54,144 @@ l'écran à chaque démarrage, ajoutez `export ZSH_BOOTSTRAP_SUDO_AUTH=0` à
   sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
   propriétaire. Les scripts déjà présents sont ouverts normalement.
 
+## Cheatsheet Neovim
+
+La cheatsheet regroupe en français les raccourcis des modes NORMAL, INSERT,
+VISUAL et COMMAND. Elle se met à jour quand vous changez de mode. Elle est
+masquée au démarrage et s’ouvre par défaut dans un panneau à droite. Vous
+pouvez la placer en bas à droite dans une fenêtre flottante à bord arrondi
+tout en continuant à éditer. Chaque onglet mémorise sa vue et sa visibilité.
+
+| Touche | Commande | Action |
+| --- | --- | --- |
+| F2 | `:CheatsheetToggle` | Afficher ou masquer |
+| F3 | | Basculer entre le panneau et la fenêtre flottante |
+| | `:CheatsheetSidebar` | Afficher le panneau à droite |
+| | `:CheatsheetFloat` | Afficher la fenêtre flottante |
+| F4 | `:CheatsheetPage` | Parcourir les pages lorsque le contenu dépasse la hauteur disponible |
+| | `:CheatsheetPage!` | Revenir à la page précédente |
+
+Si le panneau laisse trop peu de place à l’éditeur, la vue flottante prend le
+relais jusqu’à ce que le terminal soit de nouveau assez large. Les deux vues
+s’ajustent au redimensionnement. Sous la taille minimale, la cheatsheet se
+masque temporairement.
+
+### Personnalisation
+
+Déclarez `vim.g.zsh_bootstrap_cheatsheet` dans votre propre `init.lua` avant
+le chargement des plugins. Sous `init.vim`, vous pouvez placer la même
+affectation Lua entre `lua << EOF` et `EOF`.
+
+| Option | Défaut | Effet |
+| --- | --- | --- |
+| `startup` | `false` | Ouvrir la cheatsheet dans l’onglet initial |
+| `mode` | `"sidebar"` | Vue initiale, `"sidebar"` ou `"float"` |
+| `sidebar_width` | `44` | Largeur du panneau en colonnes, avec un minimum de 22 |
+| `min_editor_width` | `40` | Colonnes à réserver à l’édition pour afficher le panneau |
+| `float_width` | `48` | Largeur maximale du flottant, hors bordure, avec un minimum de 22 |
+| `float_height` | `18` | Hauteur maximale du flottant, hors bordure, avec un minimum de 5 |
+| `float_blend` | `10` | Transparence Neovim de 0 à 100 |
+| `float_background` | `"NormalFloat"` | Groupe de surbrillance du fond flottant |
+| `keys` | `{ toggle = "<F2>", switch = "<F3>", page = "<F4>" }` | Touches globales dans les modes Normal, Insert, Visual, Select et Command. Utilisez `false` pour désactiver une touche |
+| `icons` | `false` | Glyphes Nerd Fonts à la place du préfixe ASCII `>` |
+| `categories` | `{}` | Liste des identifiants à afficher par mode. Omettez un mode pour afficher toutes ses catégories. Une liste vide le masque |
+| `custom` | `{}` | Catégories supplémentaires par mode, avec restriction facultative par type de fichier |
+
+Identifiants utilisables dans `categories` par mode
+
+- **NORMAL** — `cursor`, `words`, `file`, `clipboard`, `edit`, `search`, `history`, `windows`
+- **INSERT** — `edit`, `completion`, `cursor`
+- **VISUAL** — `selection`, `edit`
+- **COMMAND** — `file`, `search`, `buffers`, `windows`
+
+Chaque catégorie personnalisée définit un `id`, un `title` et une liste
+`entries` de paires `{ touche, description }`. Le champ facultatif
+`filetypes` limite cette catégorie aux types de fichiers indiqués. Les
+raccourcis personnalisés décrivent les actions que vous avez configurées
+dans Neovim. Vous pouvez les ajouter à tout mode.
+
+```lua
+vim.g.zsh_bootstrap_cheatsheet = {
+    startup = true,
+    mode = "float",
+    sidebar_width = 50,
+    float_width = 52,
+    float_blend = 15,
+    keys = { toggle = "<F6>", switch = "<F7>" },
+    icons = true,
+    categories = {
+        NORMAL = { "cursor", "words", "history", "lua" },
+    },
+    custom = {
+        NORMAL = {
+            {
+                id = "lua",
+                title = "Lua",
+                filetypes = { "lua" },
+                entries = { { ":luafile %", "Exécuter le fichier Lua courant" } },
+            },
+        },
+    },
+}
+```
+
+Le fond et les raccourcis reprennent les groupes de surbrillance du thème
+actif. Pour ajuster les couleurs, votre thème peut définir
+`ZshBootstrapCheatsheetTitle`, `ZshBootstrapCheatsheetMode`,
+`ZshBootstrapCheatsheetCategory`, `ZshBootstrapCheatsheetKey` et
+`ZshBootstrapCheatsheetHint`.
+
+### Compatibilité
+
+La cheatsheet utilise Neovim **0.7 ou plus récent** et fonctionne hors ligne.
+Elle est chargée par `after/plugin` depuis `${XDG_CONFIG_HOME:-~/.config}/nvim`.
+L’installation, la mise à jour et la désinstallation gèrent ses fichiers
+avec les mêmes sauvegardes que les autres configurations du dépôt.
+
+| Distribution | Versions de Neovim dans les dépôts |
+| --- | --- |
+| [Debian](https://packages.debian.org/source/neovim) | 11 avec 0.4.4, 12 avec 0.7.2, 13 avec 0.10.4 |
+| [Ubuntu](https://packages.ubuntu.com/neovim) | 22.04 LTS avec 0.6.1, 24.04 LTS avec 0.9.5, 26.04 LTS avec 0.11.6 |
+| [Fedora](https://packages.fedoraproject.org/pkgs/neovim/neovim/) | 44 et 45 avec 0.12.7 |
+| [Arch Linux](https://archlinux.org/packages/extra/x86_64/neovim/) | Dépôt roulant, 0.13.0 au moment de la vérification |
+| openSUSE | [Leap 16.0](https://download.opensuse.org/distribution/leap/16.0/repo/oss/x86_64/) avec 0.11.3, [Leap 16.1](https://download.opensuse.org/distribution/leap/16.1/repo/oss/x86_64/) avec 0.12.4, [Tumbleweed](https://cdn.opensuse.org/tumbleweed/repo/oss/x86_64/) avec 0.12.7 |
+
+Avec les paquets d’origine de Debian 11 et Ubuntu 22.04, seul le Vimscript
+de création des scripts Bash est chargé. Sous WSL, la compatibilité dépend de
+la version de Neovim de la distribution. Vim classique continue de charger
+le Vimscript Bash.
+
+[`which-key.nvim`](https://github.com/folke/which-key.nvim) est un complément
+facultatif à partir de Neovim 0.9.4. Il révèle les mappings disponibles
+pendant la saisie d’un préfixe, par exemple `<leader>`. La cheatsheet fournit
+un aide-mémoire des commandes de base et des fiches configurables par mode
+ou par type de fichier. L’installation de `which-key.nvim` est indépendante.
+
+### Dépannage et validation
+
+- Si F2, F3 ou F4 exécute une autre action, utilisez `:verbose map <F2>`
+  ou la touche concernée pour identifier le mapping. Les mappings existants
+  et leurs séquences préfixées restent prioritaires. Essayez la commande Ex
+  correspondante ou choisissez une touche libre dans `keys`.
+- Si `:CheatsheetToggle` est inconnue, vérifiez `nvim --version`, puis
+  `:echo stdpath('config')` et `:set loadplugins? runtimepath?`.
+  Redémarrez Neovim après le déploiement. Une session lancée avec
+  `--clean`, `-u NONE` ou un `NVIM_APPNAME` personnalisé ne charge pas
+  l’emplacement XDG standard.
+- Si le panneau disparaît après un redimensionnement, agrandissez le terminal
+  ou réduisez `sidebar_width` et `min_editor_width`.
+- Si les glyphes sont illisibles, laissez `icons = false` ou choisissez
+  une Nerd Font dans le terminal.
+
+La suite headless lance Neovim et Vim dans un espace XDG temporaire et valide
+le déploiement avec un dépôt Git local. Elle utilise des doublures pour les
+services système et les dépendances shell déjà provisionnées.
+
+```bash
+bash tests/test-cheatsheet.sh
+NVIM=/chemin/vers/nvim VIM_BIN=/chemin/vers/vim bash tests/test-cheatsheet.sh
+```
+
 ## Fond animé dans Windows Terminal (WSL)
 
 Depuis l’onglet WSL à personnaliser, lancez `zsh-bootstrap background`.
