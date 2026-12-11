@@ -47,12 +47,98 @@ l'écran à chaque démarrage, ajoutez `export ZSH_BOOTSTRAP_SUDO_AUTH=0` à
   Fedora, PackageKit utilise le bus système, qui peut être absent sous WSL.
 - Sur APT, `update`, `upgrade` et `install` appellent les commandes APT
   correspondantes avec `sudo`.
+- `fzf` est installé via le gestionnaire de paquets et chargé directement par
+  le `.zshrc`. Utilisez `Ctrl+R` pour rechercher dans l’historique, `Ctrl+T`
+  pour insérer un chemin et `Alt+C` pour changer de répertoire. Par exemple,
+  tapez `nvim **` puis `Tab` pour choisir un fichier.
 - Vim et Neovim sont installés, et `EDITOR` et `VISUAL` pointent vers `nvim`.
   Les deux éditeurs chargent le même fichier Vimscript via leur répertoire
   `after/plugin`. Un nouveau fichier `.sh` reçoit le shebang `#!/bin/bash`
   suivi de deux lignes vides, avec le curseur en troisième ligne. La première
   sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
   propriétaire. Les scripts déjà présents sont ouverts normalement.
+
+## Auto-appariement Neovim
+
+En mode Insertion, Neovim ferme automatiquement les parenthèses, crochets,
+accolades, chevrons, guillemets et accents graves. Saisir le délimiteur fermant déjà sous le curseur
+le franchit. Retour arrière supprime les deux délimiteurs d’une paire vide.
+Dans une paire vide `()`, `{}` ou `[]`, **Entrée** crée une ligne
+intermédiaire indentée et aligne le délimiteur fermant sur la ligne ouvrante.
+Les guillemets, les accents graves, les chevrons et les paires non vides utilisent l’Entrée habituelle. Le
+niveau supplémentaire suit `shiftwidth` (ou `tabstop` si `shiftwidth = 0`),
+avec quatre espaces par défaut si la largeur d’indentation n’a pas été
+configurée. Les réglages du buffer restent en place, dont `autoindent`,
+`smartindent` et `indentexpr`.
+
+Les mappings personnels et ceux des plugins ont priorité. Lorsqu’un menu
+de complétion natif est visible, l’Entrée suit le comportement habituel.
+Si vous utilisez déjà [nvim-autopairs](https://github.com/windwp/nvim-autopairs),
+activez `map_cr = true` dans sa configuration pour lui confier cette touche.
+Vous pouvez vérifier le mapping actif avec `:verbose imap <CR>`.
+
+La fonctionnalité est activée par défaut à partir de Neovim 0.7. Pour la
+désactiver, ajoutez `vim.g.zsh_bootstrap_autopairs = false` dans votre
+`init.lua`, ou `let g:zsh_bootstrap_autopairs = v:false` dans `init.vim`.
+Utilisez `vim.b.zsh_bootstrap_autopairs = false` pour la désactiver dans un
+buffer particulier.
+
+En Markdown, `gg=G` conserve l’indentation existante des listes et des blocs
+lorsqu’aucun moteur d’indentation n’est configuré pour le buffer. Neovim
+continue d’utiliser le moteur de chaque type de fichier pour le code.
+
+## Repères visuels Neovim
+
+Dans un script shell, les mots-clés `if`, `then`, `elif`, `else` et `fi`
+restent colorés même lorsque le curseur est ailleurs. Les mots-clés d’une
+même condition partagent la même nuance de turquoise. Deux nuances
+distinguent les conditions successives au premier niveau et les niveaux
+d’imbrication. Les délimiteurs reconnus par Neovim,
+comme les parenthèses, se mettent aussi en évidence sous le curseur.
+
+Dans les scripts shell, la palette distingue aussi les commandes en cyan,
+les chaînes en jaune doux, les variables en violet, les options et tests
+en orange, les opérateurs et redirections en corail, et les délimiteurs en
+bleu clair. Ajoutez `vim.g.zsh_bootstrap_shell_palette = false` dans
+`init.lua` pour retrouver les couleurs de votre thème.
+
+Une ligne signalée en erreur reçoit un fond rouge discret. Les scripts
+reconnus comme Bash sont vérifiés avec `bash -n` à l’ouverture, à la
+sauvegarde et à la sortie du mode Insertion. Cette commande vérifie la
+syntaxe sans exécuter le contenu du script. Pour les autres langages, la
+couleur s’applique aux diagnostics fournis par un serveur de langage ou
+un linter déjà configuré.
+
+Dans `init.lua`, vous pouvez désactiver chaque option avec
+`vim.g.zsh_bootstrap_block_match = false`,
+`vim.g.zsh_bootstrap_error_lines = false` ou
+`vim.g.zsh_bootstrap_bash_diagnostics = false`.
+
+## Complétion des variables shell
+
+Dans un script shell, tapez `$` ou `${` en mode Insertion pour voir les
+variables repérées dans les lignes précédentes du buffer. Les affectations,
+les déclarations courantes et les variables de boucle `for` sont prises en
+compte. Continuez à taper pour filtrer, puis utilisez **Ctrl+N** ou
+**Ctrl+P** pour choisir et **Ctrl+Y** pour valider.
+
+La liste est une aide à la saisie fondée sur le texte du fichier. Elle ne
+résout pas la portée des fonctions ni les variables importées. Ajoutez
+`vim.g.zsh_bootstrap_shell_completion = false` dans `init.lua` pour
+désactiver ce menu.
+
+## Blocs shell en texte grisé
+
+Sur une ligne d’un script shell, tapez `if`, `for`, `while` ou `case` en mode
+Insertion. Neovim affiche un squelette en gris, y compris les lignes
+suivantes. Appuyez sur **Tab** pour l’insérer et placer le curseur à
+l’emplacement de la condition, de la liste ou de la valeur. Si vous continuez
+à taper, la suggestion disparaît.
+
+Les modèles sont prédéfinis et fonctionnent hors ligne. Les mappings
+personnels de Tab et les menus de complétion sont prioritaires. Pour
+désactiver les modèles, définissez
+`vim.g.zsh_bootstrap_shell_snippets = false` dans `init.lua`.
 
 ## Cheatsheet Neovim
 

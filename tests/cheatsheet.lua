@@ -87,6 +87,362 @@ local function smoke_bash()
     check("-", fn.getfperm(sandbox .. "/nvim-existing.sh"):sub(3, 3), "droits du script existant")
 end
 
+local function smoke_autopairs()
+    local previous = api.nvim_get_current_buf()
+    cmd("enew")
+    local scratch = api.nvim_get_current_buf()
+
+    local function insert(keys, expected, label)
+        api.nvim_buf_set_lines(scratch, 0, -1, false, { "" })
+        send("i" .. keys .. "<Esc>")
+        check(expected, api.nvim_get_current_line(), label)
+    end
+
+    for _, quote in ipairs({ '"', "'", "`" }) do
+        api.nvim_buf_set_lines(scratch, 0, -1, false, { "" })
+        send("i" .. quote)
+        check(quote .. quote, api.nvim_get_current_line(), "paire créée par " .. quote)
+        check({ 1, 1 }, api.nvim_win_get_cursor(0), "curseur entre les délimiteurs " .. quote)
+        send(quote)
+        check(quote .. quote, api.nvim_get_current_line(), "fermeture sans doublon " .. quote)
+        check({ 1, 2 }, api.nvim_win_get_cursor(0), "curseur après la fermeture " .. quote)
+        send("<Esc>")
+    end
+    insert("(abc)", "(abc)", "parenthèses et franchissement")
+    insert("[{x}]", "[{x}]", "crochets et accolades")
+    insert("<lt>", "<>", "chevrons appariés")
+    insert("<lt>abc>", "<abc>", "franchissement du chevron fermant")
+    insert("<lt><BS>", "", "suppression d’une paire de chevrons")
+    insert('"abc"', '"abc"', "guillemets")
+    insert("'abc'", "'abc'", "apostrophes appariées")
+    insert("`abc`", "`abc`", "accents graves")
+    insert("html`", "html``", "accent grave après un identifiant")
+    insert('prefix"', 'prefix""', "guillemet après un préfixe")
+    insert("`<BS>", "", "suppression d’une paire d’accents graves")
+    insert([["don't"]], [["don't"]], "apostrophe dans des guillemets")
+    insert([['say "hi"']], [['say "hi"']], "guillemets dans des apostrophes")
+    insert([["a\"b"]], [["a\"b"]], "guillemet échappé dans une chaîne")
+    insert([["manual<Del>"]], [["manual"]], "fermeture manuelle sans doublon")
+    insert("l'amour", "l'amour", "apostrophe dans un mot")
+    insert([[\"]], [[\"]], "guillemet échappé")
+    insert("(<BS>", "", "suppression d’une paire vide")
+    vim.b.zsh_bootstrap_autopairs = false
+    insert("(", "(", "désactivation locale")
+    vim.b.zsh_bootstrap_autopairs = nil
+    vim.keymap.set("i", "(", "PERSONNEL", { buffer = scratch })
+    insert("(", "PERSONNEL", "mapping personnel local")
+
+    cmd("buffer! " .. previous)
+    api.nvim_buf_delete(scratch, { force = true })
+end
+
+local function smoke_smart_enter()
+    local previous = api.nvim_get_current_buf()
+
+    local function split(initial, expected_indent, label, prefix, suffix)
+        local before, after = initial:match("^(.-)|(.+)$")
+        local base = before:match("^%s*")
+        prefix, suffix = prefix or {}, suffix or {}
+        local row = #prefix + 1
+        local lines = vim.list_extend(vim.deepcopy(prefix), { before .. after })
+        api.nvim_buf_set_lines(0, 0, -1, false, vim.list_extend(lines, suffix))
+        api.nvim_win_set_cursor(0, { row, #before })
+        send("i<CR>")
+        local expected = vim.list_extend(vim.deepcopy(prefix), { before, expected_indent, base .. after })
+        check(vim.list_extend(expected, suffix), api.nvim_buf_get_lines(0, 0, -1, false), label)
+        check({ row + 1, #expected_indent }, api.nvim_win_get_cursor(0), "curseur " .. label)
+        check("i", api.nvim_get_mode().mode, "mode " .. label)
+        send("<Esc>")
+    end
+
+    cmd("enew")
+    split("(|)", "    ", "quatre espaces par défaut")
+    local files = {
+        { "bash", "sh", "    values=(|)", 4, { "main() {" }, { "}" } },
+        { "java", "java", "    void run() {|}", 4, { "class Demo {" }, { "}" } },
+        { "py", "python", "    values = [|]", 4, { "def run():" } },
+        { "js", "javascript", "    const values = [|];", 2, { "function run() {", "  if (true) {" }, { "  }", "}" } },
+        { "ts", "typescript", "  const values: number[] = [|];", 2, { "function run() {" }, { "}" } },
+        { "lua", "lua", "    local values = {|}", 4, { "local function run()" }, { "end" } },
+        { "json", "json", '  "values": [|],', 2, { "{" }, { '  "other": true', "}" } },
+        { "yaml", "yaml", "  values: [|]", 2, { "root:" } },
+        { "tf", "tf", "  values = [|]", 2, { "locals {" }, { "}" } },
+    }
+    for _, file in ipairs(files) do
+        cmd("enew!")
+        cmd("file " .. fn.fnameescape(sandbox .. "/smart-enter." .. file[1]))
+        fn.execute("doautocmd filetypedetect BufRead " .. fn.fnameescape(sandbox .. "/smart-enter." .. file[1]))
+        local detected = vim.bo.filetype
+        assert(detected == file[2] or (file[1] == "tf" and detected == "terraform"), "type de fichier " .. file[1])
+        vim.bo.shiftwidth = file[4]
+        vim.bo.expandtab = true
+        local options = { vim.bo.autoindent, vim.bo.smartindent, vim.bo.indentexpr }
+        local width = #file[3]:match("^%s*") + file[4]
+        split(file[3], string.rep(" ", width), file[2], file[5], file[6])
+        check(options, { vim.bo.autoindent, vim.bo.smartindent, vim.bo.indentexpr }, "options " .. file[2])
+        if detected == "python" then
+            api.nvim_buf_set_lines(0, 0, -1, false, { "" })
+            api.nvim_win_set_cursor(0, { 1, 0 })
+            send("if'")
+            check("f''", api.nvim_get_current_line(), "apostrophes après le préfixe Python")
+            send("x'<Esc>")
+            check("f'x'", api.nvim_get_current_line(), "fermeture de la chaîne Python")
+        end
+    end
+
+    cmd("enew!")
+    vim.bo.shiftwidth, vim.bo.tabstop, vim.bo.softtabstop, vim.bo.expandtab = 0, 4, -1, false
+    split("\tf(|);", "\t\t", "tabulations et shiftwidth=0")
+
+    local function ordinary_enter(initial, col, keys, expected, label)
+        api.nvim_buf_set_lines(0, 0, -1, false, { initial })
+        api.nvim_win_set_cursor(0, { 1, col })
+        send("i" .. keys .. "<Esc>")
+        check(expected, api.nvim_buf_get_lines(0, 0, -1, false), label)
+    end
+    ordinary_enter('""', 1, "<CR>", { '"', '"' }, "guillemets laissés à Entrée")
+    ordinary_enter("``", 1, "<CR>", { "`", "`" }, "accents graves laissés à Entrée")
+    ordinary_enter("<>", 1, "<CR>", { "<", ">" }, "chevrons laissés à Entrée")
+    ordinary_enter("(x)", 1, "<CR>", { "(", "x)" }, "paire non vide")
+    ordinary_enter("ab", 1, "<CR>", { "a", "b" }, "Entrée standard")
+
+    local function enter_with_completion()
+        api.nvim_buf_set_lines(0, 0, -1, false, { "()" })
+        api.nvim_win_set_cursor(0, { 1, 1 })
+        send("i")
+        fn.complete(2, { "item", "other" })
+        until_true("menu natif de complétion", function() return fn.pumvisible() == 1 end)
+        send("<CR><Esc>")
+        return api.nvim_buf_get_lines(0, 0, -1, false)
+    end
+    local completeopt = vim.o.completeopt
+    vim.o.completeopt = "menuone,noinsert,noselect"
+    vim.keymap.set("i", "<CR>", "<CR>", { buffer = true })
+    local native_completion = enter_with_completion()
+    vim.keymap.del("i", "<CR>", { buffer = true })
+    check(native_completion, enter_with_completion(), "Entrée pendant la complétion")
+    vim.o.completeopt = completeopt
+
+    vim.keymap.set("i", "<CR>", "PERSONNEL", { buffer = true })
+    ordinary_enter("()", 1, "<CR>", { "(PERSONNEL)" }, "mapping Entrée personnel")
+    cmd("buffer! " .. previous)
+    print("OK — Smart Enter, neuf langages, curseur, tabulations et compatibilité Entrée")
+end
+
+local function smoke_reindent()
+    local previous = api.nvim_get_current_buf()
+    local markdown = { "- Liste", "  - Sous-liste", "    Texte" }
+    local path = sandbox .. "/reindent.md"
+    fn.writefile(markdown, path)
+    cmd("edit " .. fn.fnameescape(path))
+    check("markdown", vim.bo.filetype, "type de fichier Markdown")
+    cmd("silent normal gg=G")
+    check(markdown, api.nvim_buf_get_lines(0, 0, -1, false), "gg=G conserve la liste Markdown")
+    api.nvim_buf_set_lines(0, 0, -1, false, { "" })
+    api.nvim_win_set_cursor(0, { 1, 0 })
+    send("i```<Esc>")
+    check("```", api.nvim_get_current_line(), "clôture Markdown à trois accents graves")
+    cmd("buffer! " .. previous)
+
+    local lua = sandbox .. "/reindent.lua"
+    fn.writefile({ "local function f()", "print(1)", "end" }, lua)
+    cmd("edit " .. fn.fnameescape(lua))
+    -- Exercise the native Lua engine with the desired style rather than changing editor-wide defaults.
+    vim.bo.shiftwidth, vim.bo.expandtab = 4, true
+    cmd("silent normal gg=G")
+    check({ "local function f()", "    print(1)", "end" },
+        api.nvim_buf_get_lines(0, 0, -1, false), "gg=G réindente le code Lua")
+    cmd("buffer! " .. previous)
+    print("OK — gg=G conserve Markdown et réindente Lua")
+end
+
+local function smoke_feedback()
+    local previous = api.nvim_get_current_buf()
+    local path = sandbox .. "/feedback.sh"
+    fn.writefile({
+        "#!/bin/bash", "if true; then", "  if false; then", "    :", "  fi", "else", "  :", "fi",
+        "if true; then", "  :", "fi", "cat <<'EOF'", "if false; then", "fi", "EOF",
+    }, path)
+    cmd("edit! " .. fn.fnameescape(path))
+    local bash = api.nvim_get_current_buf()
+
+    local match_color = api.nvim_get_hl_by_name("ZshBootstrapBlockMatch", true)
+    assert(match_color.foreground and not match_color.background, "seul le texte des délimiteurs est coloré")
+    check(match_color, api.nvim_get_hl_by_name("MatchParen", true), "couleur des délimiteurs natifs")
+
+    local roles = {
+        shStatement = "Command", shDoubleQuote = "String", shDerefSimple = "Variable",
+        shTestOpr = "Option", shRedir = "Operator", shRange = "Delimiter",
+        shNumber = "Number", shComment = "Comment",
+    }
+    local used_colors = {}
+    for syntax_group, role in pairs(roles) do
+        local color = api.nvim_get_hl_by_name("ZshBootstrapShell" .. role, true).foreground
+        assert(color and not used_colors[color], "couleur distincte pour " .. role)
+        check(color, api.nvim_get_hl_by_name(syntax_group, true).foreground, "palette " .. syntax_group)
+        used_colors[color] = true
+    end
+
+    local function matching_rows(row, column)
+        api.nvim_win_set_cursor(0, { row, column })
+        cmd("doautocmd CursorMoved")
+        local rows = {}
+        for _, match in ipairs(fn.getmatches()) do
+            if match.group == "ZshBootstrapBlockMatch" then
+                for _, key in ipairs({ "pos1", "pos2", "pos3" }) do
+                    if match[key] then
+                        rows[#rows + 1] = match[key][1]
+                    end
+                end
+            end
+        end
+        check({ row, column }, api.nvim_win_get_cursor(0), "curseur après surbrillance")
+        return rows
+    end
+    check({ 3, 5 }, matching_rows(3, 3), "condition imbriquée")
+    check({ 2, 8, 6 }, matching_rows(6, 1), "branche else et bornes")
+    check({ 2, 8 }, matching_rows(8, 1), "condition depuis fi")
+    check({}, matching_rows(7, 2), "hors mot-clé")
+
+    local shell_ns = api.nvim_get_namespaces()["zsh-bootstrap/shell-blocks"]
+    local permanent = api.nvim_buf_get_extmarks(bash, shell_ns, 0, -1, { details = true })
+    local colors = {}
+    for _, mark in ipairs(permanent) do
+        local row = mark[2] + 1
+        colors[row] = colors[row] or {}
+        colors[row][#colors[row] + 1] = mark[4].hl_group
+    end
+    check({ "ZshBootstrapShellBlock1", "ZshBootstrapShellBlock1" }, colors[2], "if et then toujours colorés")
+    check({ "ZshBootstrapShellBlock1" }, colors[8], "fi de la même couleur")
+    check({ "ZshBootstrapShellBlock2" }, colors[5], "condition imbriquée distincte")
+    check({ "ZshBootstrapShellBlock2" }, colors[11], "condition suivante distincte")
+    check(nil, colors[13], "heredoc ignoré")
+    check(nil, colors[14], "fin fictive du heredoc ignorée")
+
+    api.nvim_buf_set_lines(bash, 0, -1, false, { "#!/bin/bash", "if true; then" })
+    cmd("write")
+    local bash_ns = api.nvim_get_namespaces()["zsh-bootstrap/bash-syntax"]
+    until_true("diagnostic bash -n", function() return #vim.diagnostic.get(bash, { namespace = bash_ns }) > 0 end)
+    local diag = vim.diagnostic.get(bash, { namespace = bash_ns })[1]
+    check(1, diag.lnum, "position de l’erreur Bash")
+    check(vim.diagnostic.severity.ERROR, diag.severity, "sévérité de l’erreur Bash")
+
+    local mark_ns = api.nvim_get_namespaces()["zsh-bootstrap/error-line/" .. bash_ns]
+    local marks = api.nvim_buf_get_extmarks(bash, mark_ns, 0, -1, { details = true })
+    check(1, #marks, "un fond rouge")
+    check(0x5b2028, api.nvim_get_hl_by_name("ZshBootstrapErrorLine", true).background, "fond rouge")
+    if fn.has("nvim-0.10") == 1 then
+        check("ZshBootstrapErrorLine", marks[1][4].line_hl_group, "groupe de fond sur le diagnostic")
+    end
+    api.nvim_buf_set_lines(bash, 2, -1, false, { "  :", "fi" })
+    cmd("write")
+    until_true("effacement de l’erreur Bash", function() return #vim.diagnostic.get(bash, { namespace = bash_ns }) == 0 end)
+    check({}, api.nvim_buf_get_extmarks(bash, mark_ns, 0, -1, {}), "fond rouge effacé")
+
+    local other = api.nvim_create_namespace("test-feedback-other-source")
+    vim.diagnostic.set(other, bash, {
+        { lnum = 1, col = 0, message = "warning", severity = vim.diagnostic.severity.WARN },
+        { lnum = 2, col = 0, message = "error", severity = vim.diagnostic.severity.ERROR },
+    })
+    local other_marks = api.nvim_get_namespaces()["zsh-bootstrap/error-line/" .. other]
+    marks = api.nvim_buf_get_extmarks(bash, other_marks, 0, -1, {})
+    check(1, #marks, "seules les erreurs ont un fond rouge")
+    check(2, marks[1][2], "ligne de l’erreur externe")
+    vim.diagnostic.reset(other, bash)
+    cmd("buffer! " .. previous)
+    print("OK — conditions imbriquées, diagnostics Bash et ligne d’erreur")
+end
+
+local function smoke_shell_completion()
+    local previous = api.nvim_get_current_buf()
+    local path = sandbox .. "/shell-completion.sh"
+    fn.writefile({
+        "#!/bin/bash", "fichier=notes.txt", "export repertoire=/tmp",
+        'local message="deux mots" chemin=/home', "for element in a b; do",
+        '  echo ', "done", "future=plus_tard",
+    }, path)
+    cmd("edit! " .. fn.fnameescape(path))
+    local opts = vim.o.completeopt
+    api.nvim_win_set_cursor(0, { 6, 0 })
+    send("A$")
+    until_true("menu des variables sur $", function() return fn.pumvisible() == 1 end)
+    check("  echo $", api.nvim_get_current_line(), "aucune insertion automatique")
+    check(-1, fn.complete_info({ "selected" }).selected, "aucune variable présélectionnée")
+    check(opts, vim.o.completeopt, "options de complétion personnelles conservées")
+    local offered = {}
+    for _, item in ipairs(fn.complete_info({ "items" }).items) do
+        offered[#offered + 1] = item.word
+    end
+    check({ "element", "message", "chemin", "repertoire", "fichier" }, offered, "variables trouvées avant le curseur")
+    send("fi")
+    check("  echo $fi", api.nvim_get_current_line(), "filtre saisi sans insertion")
+    send("<C-n><C-y><Esc>")
+    check("  echo $fichier", api.nvim_get_current_line(), "validation de la variable filtrée")
+
+    api.nvim_buf_set_lines(0, 5, 6, false, { "  echo " })
+    api.nvim_win_set_cursor(0, { 6, 0 })
+    send("A$")
+    until_true("menu avant l’accolade", function() return fn.pumvisible() == 1 end)
+    send("{")
+    until_true("menu des variables dans ${}", function() return fn.pumvisible() == 1 end)
+    check("  echo ${}", api.nvim_get_current_line(), "paire de l’expansion entre accolades")
+    send("<C-n><C-y><Esc>")
+    check("  echo ${element}", api.nvim_get_current_line(), "validation entre accolades")
+
+    api.nvim_buf_set_lines(0, 5, 6, false, { [[  echo \]] })
+    api.nvim_win_set_cursor(0, { 6, 0 })
+    send("A$")
+    check(0, fn.pumvisible(), "dollar échappé sans complétion")
+    send("<Esc>")
+    cmd("buffer! " .. previous)
+    print("OK — complétion des variables shell, filtre, validation et accolades")
+end
+
+local function smoke_shell_snippets()
+    local previous = api.nvim_get_current_buf()
+    local path = sandbox .. "/shell-snippets.sh"
+    fn.writefile({ "#!/bin/bash", "  ", "echo fin" }, path)
+    cmd("edit! " .. fn.fnameescape(path))
+    vim.bo.shiftwidth, vim.bo.expandtab, vim.bo.softtabstop = 2, true, 2
+    local ns = api.nvim_get_namespaces()["zsh-bootstrap/shell-snippets"]
+    local function marks()
+        return api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })
+    end
+
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    send("Afor")
+    until_true("aperçu du bloc for", function() return #marks() == 1 end)
+    check("  for", api.nvim_get_current_line(), "aperçu sans modification")
+    if fn.has("nvim-0.10") == 1 then
+        local details = marks()[1][4]
+        check(" element in liste; do", details.virt_text[1][1], "fin de ligne affichée en gris")
+        check("  done", details.virt_lines[2][1][1], "fin du bloc affichée en gris")
+    end
+    send("<Tab>")
+    local first = "  for element in "
+    check({ 2, #first }, api.nvim_win_get_cursor(0), "curseur à l’emplacement de la liste")
+    check({ "#!/bin/bash", first .. "; do", "    :", "  done", "echo fin" },
+        api.nvim_buf_get_lines(0, 0, -1, false), "bloc inséré sans écraser la suite")
+    check({}, marks(), "aperçu retiré après insertion")
+    send("a b<Esc>")
+
+    api.nvim_buf_set_lines(0, 1, -1, false, { "" })
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    send("icase")
+    until_true("aperçu du bloc case", function() return #marks() == 1 end)
+    send("s")
+    until_true("aperçu retiré en continuant la saisie", function() return #marks() == 0 end)
+    send("<Esc>")
+    check("cases", api.nvim_get_current_line(), "saisie libre")
+
+    api.nvim_buf_set_lines(0, 1, -1, false, { "" })
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    send("i<Tab>x<Esc>")
+    check("  x", api.nvim_get_current_line(), "Tab conserve l’indentation habituelle")
+    cmd("buffer! " .. previous)
+    print("OK — blocs shell en texte grisé, insertion et comportement de Tab")
+end
+
 local function test()
     if fn.has("nvim-0.5") == 1 then
         check(true, api.nvim_get_var("personal_init"), "init.lua personnel")
@@ -98,6 +454,12 @@ local function test()
         return
     end
 
+    smoke_autopairs()
+    smoke_smart_enter()
+    smoke_reindent()
+    smoke_feedback()
+    smoke_shell_completion()
+    smoke_shell_snippets()
     vim.v.errmsg = ""
     resize(120, 45)
     local editor = api.nvim_get_current_win()

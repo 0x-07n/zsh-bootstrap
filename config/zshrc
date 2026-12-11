@@ -97,7 +97,6 @@ plugins=(
     node
     systemd
     ssh
-    fzf
     command-not-found
     colored-man-pages
     you-should-use
@@ -188,13 +187,48 @@ setopt INTERACTIVE_COMMENTS
 # FZF
 # ============================================================
 
-if command -v fzf >/dev/null 2>&1; then
+() {
+    [[ -o interactive ]] && (( $+commands[fzf] )) || return 0
 
-    if fzf --zsh >/dev/null 2>&1; then
-        source <(fzf --zsh)
+    if [[ -z ${FZF_DEFAULT_COMMAND:-} ]]; then
+        if (( $+commands[fd] )); then
+            export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+        elif (( $+commands[rg] )); then
+            export FZF_DEFAULT_COMMAND='rg --files --hidden --glob "!.git/*"'
+        elif (( $+commands[ag] )); then
+            export FZF_DEFAULT_COMMAND='ag -l --hidden -g "" --ignore .git'
+        fi
     fi
 
-fi
+    local integration
+    if integration=$(command fzf --zsh 2>/dev/null); then
+        eval "$integration"
+        return
+    fi
+
+    # Les anciens paquets distribuent les scripts Zsh séparément.
+    local script
+    if [[ ${DISABLE_FZF_AUTO_COMPLETION:-} != true ]]; then
+        for script in "${FZF_BASE:-$HOME/.fzf}"/{shell/,}completion.zsh \
+            /usr/share/fzf/{shell/,}completion.zsh \
+            /usr/share/doc/fzf/examples/completion.zsh \
+            /usr/share/zsh/{vendor-completions/_fzf,site-functions/fzf,site-functions/_fzf}; do
+            [[ -r "$script" ]] || continue
+            source "$script"
+            break
+        done
+    fi
+    if [[ ${DISABLE_FZF_KEY_BINDINGS:-} != true ]]; then
+        for script in "${FZF_BASE:-$HOME/.fzf}"/{shell/,}key-bindings.zsh \
+            /usr/share/fzf/{shell/,}key-bindings.zsh \
+            /usr/share/doc/fzf/examples/key-bindings.zsh \
+            /etc/zsh_completion.d/fzf-key-bindings; do
+            [[ -r "$script" ]] || continue
+            source "$script"
+            break
+        done
+    fi
+}
 
 
 # ============================================================
