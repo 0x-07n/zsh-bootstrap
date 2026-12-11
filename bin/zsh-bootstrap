@@ -76,6 +76,13 @@ doctor() {
     check_command git
     check_command starship
     check_command fzf
+    check_command rg
+    check_command zoxide
+    if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+        check_command fdfind
+    else
+        check_command fd
+    fi
     check_command vim
     check_command nvim
     command -v eza >/dev/null 2>&1 || warning "eza : optionnel, introuvable"

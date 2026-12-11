@@ -6,14 +6,19 @@ openSUSE (Zypper), y compris sous WSL avec une distribution compatible.
 
 ## Installation et mise à jour
 
-Pour installer depuis GitHub, exécutez cette commande.
+Pour installer depuis GitHub, clonez le dépôt et vérifiez la révision que
+vous souhaitez exécuter.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/0x-07n/zsh-bootstrap/main/install.sh | bash
+git clone https://github.com/0x-07n/zsh-bootstrap.git
+cd zsh-bootstrap
+git log -1
+bash install.sh
 ```
 
-Depuis un clone local, exécutez `bash install.sh --local`. Pour installer dans
-`${XDG_DATA_HOME:-~/.local/share}/zsh-bootstrap`, exécutez `bash install.sh`.
+Cette commande installe le dépôt dans
+`${XDG_DATA_HOME:-~/.local/share}/zsh-bootstrap`. Pour déployer directement
+depuis le clone courant, exécutez `bash install.sh --local`.
 L'installation demande les droits administrateur uniquement pour les opérations
 du gestionnaire de paquets qui en ont besoin. Elle vous propose de définir Zsh
 comme shell de connexion. Exécutez ensuite `exec zsh`.
@@ -47,16 +52,99 @@ l'écran à chaque démarrage, ajoutez `export ZSH_BOOTSTRAP_SUDO_AUTH=0` à
   Fedora, PackageKit utilise le bus système, qui peut être absent sous WSL.
 - Sur APT, `update`, `upgrade` et `install` appellent les commandes APT
   correspondantes avec `sudo`.
-- `fzf` est installé via le gestionnaire de paquets et chargé directement par
-  le `.zshrc`. Utilisez `Ctrl+R` pour rechercher dans l’historique, `Ctrl+T`
-  pour insérer un chemin et `Alt+C` pour changer de répertoire. Par exemple,
-  tapez `nvim **` puis `Tab` pour choisir un fichier.
 - Vim et Neovim sont installés, et `EDITOR` et `VISUAL` pointent vers `nvim`.
   Les deux éditeurs chargent le même fichier Vimscript via leur répertoire
   `after/plugin`. Un nouveau fichier `.sh` reçoit le shebang `#!/bin/bash`
   suivi de deux lignes vides, avec le curseur en troisième ligne. La première
   sauvegarde complète à ce chemin ajoute uniquement le droit d’exécution du
   propriétaire. Les scripts déjà présents sont ouverts normalement.
+
+## Recherche et navigation
+
+L’installation détecte les exécutables déjà disponibles et installe les
+outils manquants via le gestionnaire de paquets de la distribution.
+`zsh-bootstrap doctor` permet de vérifier leur présence.
+
+| Outil | Usage |
+| --- | --- |
+| `fzf` | Sélection interactive de chemins, d’entrées d’historique et de résultats de recherche |
+| `fd` ou `fdfind` | Liste les chemins, y compris cachés, en respectant les fichiers d’exclusion |
+| `bat` ou `batcat` | Affiche le texte avec coloration et numéros de ligne |
+| `eza` | Affiche une arborescence, les entrées cachées et les icônes Nerd Font |
+| `ripgrep` (`rg`) | Recherche dans le texte d’un projet |
+| `zoxide` | Mémorise les répertoires visités pour `z` et `zi` |
+
+| Raccourci ou saisie dans Zsh | Action |
+| --- | --- |
+| `Ctrl+R` | Recherche dans l’historique et réinsère la commande sélectionnée |
+| `Ctrl+T` | Insère un ou plusieurs chemins à la position du curseur |
+| `Alt+C` | Change de répertoire |
+| `nvim **` puis `Tab` | Complète le chemin avec un aperçu |
+| `ssh **` puis `Tab` | Sélectionne un hôte issu de la configuration SSH ou de `known_hosts` |
+| `kill **` puis `Tab` | Insère le PID d’un processus actif |
+| `Tab` dans FZF | Marque les éléments dans les sélecteurs multiples |
+| `Ctrl+U` / `Ctrl+D` dans FZF | Fait défiler l’aperçu |
+
+Tapez `nvim ` (avec une espace finale), puis `Ctrl+T`. Marquez les fichiers
+avec `Tab`. Validez la sélection avec `Entrée`, puis exécutez la commande
+Neovim avec un second `Entrée`.
+
+| Commande | Action |
+| --- | --- |
+| `ff [--all]` | Sélectionne des fichiers avec aperçu et affiche leurs chemins |
+| `fe [--all]` | Ouvre les fichiers sélectionnés dans Neovim |
+| `fr [--all] [motif]` | Met à jour la recherche ripgrep au fil de la frappe et ouvre Neovim à la ligne du résultat |
+| `fcd [--all]` | Sélectionne un répertoire et s’y déplace |
+| `fh` | Affiche la commande sélectionnée dans l’historique, y compris ses sauts de ligne |
+| `z motif` | Se déplace vers un répertoire connu de zoxide |
+| `zi [motif]` | Choisit interactivement un répertoire connu de zoxide |
+
+Par exemple, lancez `fr 'TODO|FIXME'` depuis un projet, puis validez un
+résultat avec `Entrée`. Par défaut, la recherche inclut les entrées cachées,
+respecte les règles d’ignorance et écarte notamment `.git`, `node_modules`,
+`.venv` et les caches. `fe --all` et `fr --all 'motif'` lèvent les exclusions
+de recherche, avec maintien du filtrage des secrets pour `fr`. La commande
+`cd` garde son comportement habituel.
+
+Pour exécuter les tests avec les outils installés, utilisez
+`python3 tests/test-navigation.py -v` et `bash tests/test-cheatsheet.sh`.
+
+### Personnalisation et compatibilité
+
+Définissez vos options avant le chargement du module, par exemple dans
+`~/.zshenv`. Les valeurs explicites de `FZF_DEFAULT_OPTS`, `FZF_DEFAULT_COMMAND`,
+`FZF_CTRL_T_COMMAND`, `FZF_CTRL_T_OPTS`, `FZF_CTRL_R_OPTS`, `FZF_ALT_C_COMMAND`,
+`FZF_ALT_C_OPTS` et `FZF_COMPLETION_OPTS` ont priorité sur les valeurs du dépôt.
+Par défaut, FZF occupe 60 % du terminal et bascule l’aperçu sous la liste
+sur un terminal étroit. Sélectionnez **JetBrainsMono Nerd Font** dans le
+terminal pour afficher les icônes d’eza.
+
+- FZF 0.48 et versions ultérieures fournissent l’intégration via `fzf --zsh`.
+  Sur les versions antérieures, Zsh charge les scripts fournis par le paquet
+  ou sous `FZF_BASE`. Le module utilise des entrées délimitées par NUL
+  pour préserver l’historique multiligne avec ces scripts. Voir la
+  [documentation FZF](https://github.com/junegunn/fzf#setting-up-shell-integration).
+  Les versions récentes de zoxide requièrent FZF 0.51 ou ultérieur pour `zi`.
+  [Documentation zoxide](https://github.com/ajeetdsouza/zoxide#3-install-fzf-optional).
+- Sur les distributions sans paquet eza dans les dépôts actifs, l’aperçu utilise
+  `ls` si l’archive officielle d’eza est également indisponible. Pour eza,
+  zoxide et Starship, les archives téléchargées sont vérifiées par SHA-256
+  avant installation dans `~/.local/bin`. Si fd manque, les fichiers utilisent
+  ripgrep et les répertoires
+  utilisent `find`, dont la recherche ne lit pas les règles `.gitignore`.
+- Les widgets officiels utilisent des listes de chemins délimitées par des
+  sauts de ligne. Pour les noms contenant un saut de ligne ou se terminant
+  par une espace, utilisez `fe` ou `fcd`, qui transmettent les chemins
+  délimités par NUL. Avec les scripts FZF historiques, utilisez aussi ces
+  commandes pour les noms contenant un antislash.
+- Les aperçus de contenu sont limités aux fichiers UTF-8 d’au plus 1 Mio.
+  Les filtres vérifient les noms usuels de secrets, les cibles des liens et
+  les marqueurs de clé privée. Un secret stocké dans un fichier de texte
+  ordinaire peut rester visible. L’aperçu de l’historique affiche le texte
+  des commandes enregistrées par Zsh.
+- Sous WSL, installez les paquets dans la distribution Linux et sélectionnez
+  la police dans le profil Windows Terminal. Si Windows Terminal intercepte
+  un raccourci, libérez cette combinaison dans les réglages du profil.
 
 ## Auto-appariement Neovim
 
@@ -308,4 +396,4 @@ par les anciennes versions restent à leur emplacement d’origine.
 
 La désinstallation retire les liens gérés et les clones de plugins créés par
 zsh-bootstrap qui sont restés intacts. Elle conserve le dépôt, Oh My Zsh,
-Starship, les polices et les paquets système.
+Starship, les polices, les paquets système et la base de navigation de zoxide.

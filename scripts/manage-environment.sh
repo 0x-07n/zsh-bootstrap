@@ -29,6 +29,7 @@ legacy_config() {
     [[ -f "$2" && ! -L "$2" ]] || return 1
     # Versions publiées avant le suivi des configurations installées.
     case "$1:$(git hash-object -- "$2")" in
+        zshrc:6a632aebb9813d1ab23161a510cec0b60bd82dda|\
         zshrc:25c4749afdc4e16a6e0838e97e311c036981e1bb|\
         zshrc:4671cf6b2cea79a4a02d070656372746da1f339b|\
         zshrc:4e37ebdcad959b9959664a0dc4211198bd8467ef|\
@@ -95,6 +96,10 @@ deploy_file() {
 }
 
 deploy_environment() {
+    deploy_file navigation-helper "$SCRIPT_DIR/config/navigation.py" \
+        "$CONFIG_HOME/zsh-bootstrap/navigation.py"
+    deploy_file navigation "$SCRIPT_DIR/config/navigation.zsh" \
+        "$CONFIG_HOME/zsh-bootstrap/navigation.zsh"
     deploy_file zshrc "$SCRIPT_DIR/config/zshrc" "$HOME/.zshrc"
     deploy_file starship "$SCRIPT_DIR/config/starship.toml" "$CONFIG_HOME/starship.toml"
     deploy_file vim "$SCRIPT_DIR/config/bash-script.vim" "$HOME/.vim/after/plugin/zsh-bootstrap-bash.vim" link
@@ -147,9 +152,7 @@ install_plugin() {
 
 install_shell_components() {
     if ! path_exists "$HOME/.oh-my-zsh"; then
-        local installer
-        installer=$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)
-        ZSH="$HOME/.oh-my-zsh" RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$installer"
+        git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
     elif [[ -d "$HOME/.oh-my-zsh/.git" && "${1:-}" == --update ]]; then
         git -C "$HOME/.oh-my-zsh" pull --ff-only || printf 'Mise à jour de Oh My Zsh ignorée.\n' >&2
     fi
@@ -166,7 +169,7 @@ install_shell_components() {
     fi
 
     if ! command -v starship >/dev/null 2>&1; then
-        curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
+        python3 "$SCRIPT_DIR/scripts/install-release.py" starship "$HOME/.local/bin/starship"
     fi
 }
 

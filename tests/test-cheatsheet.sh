@@ -17,7 +17,7 @@ export PATH="$sandbox/bin:$PATH"
 
 mkdir -p "$sandbox/bin" "$HOME/.local/bin" "$HOME/.oh-my-zsh" "$XDG_CONFIG_HOME/nvim/after/plugin" "$ZSH_CUSTOM/plugins"
 # Simulate an already provisioned machine. Git is redirected to a local repository below.
-for command in dpkg-query rpm pacman starship; do
+for command in dpkg-query rpm pacman starship fzf fdfind batcat eza rg zoxide; do
     printf '#!/bin/sh\nprintf "installed"\n' > "$sandbox/bin/$command"
 done
 printf '#!/bin/sh\nprintf "test:x:0:0::/:%%s\\n" "$(command -v zsh)"\n' > "$sandbox/bin/getent"
@@ -56,6 +56,9 @@ checkout="$XDG_DATA_HOME/zsh-bootstrap"
 bash "$repo/install.sh"
 target="$XDG_CONFIG_HOME/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua"
 cmp "$target" "$checkout/config/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua"
+navigation="$XDG_CONFIG_HOME/zsh-bootstrap"
+cmp "$navigation/navigation.zsh" "$checkout/config/navigation.zsh"
+cmp "$navigation/navigation.py" "$checkout/config/navigation.py"
 cmp "$sandbox/init.lua" "$XDG_CONFIG_HOME/nvim/init.lua"
 bash "$repo/install.sh"
 [[ $(find "$XDG_STATE_HOME/zsh-bootstrap/nvim-cheatsheet-plugin" -name 'backup.*' | wc -l) == 1 ]]
@@ -86,18 +89,24 @@ printf 'echo original\n' > "$sandbox/vim-existing.sh"
 [[ ! -x "$sandbox/vim-existing.sh" && $(<"$sandbox/vim-existing.sh") == 'echo original' ]]
 
 printf '\n-- local update fixture\n' >> "$sandbox/upstream/config/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua"
+printf '\n# local navigation update fixture\n' >> "$sandbox/upstream/config/navigation.zsh"
 git -C "$sandbox/upstream" commit -qam update
 bash "$checkout/update.sh"
 cmp "$target" "$sandbox/upstream/config/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua"
+cmp "$navigation/navigation.zsh" "$sandbox/upstream/config/navigation.zsh"
 bash "$checkout/update.sh"
 [[ -z $(find "$XDG_STATE_HOME/zsh-bootstrap/nvim-cheatsheet-entries" -name 'backup.*' -print) ]]
 
+mkdir -p "$XDG_DATA_HOME/zoxide"
+printf 'personal history\n' > "$XDG_DATA_HOME/zoxide/db.zo"
 # Uninstall restores the original symlink and preserves files modified after deployment.
 printf '\n-- user changed this file\n' >> "$target"
 bash "$checkout/uninstall.sh"
 bash "$checkout/uninstall.sh"
 [[ -L "$original" && $(readlink "$original") == "$sandbox/previous.lua" ]]
 [[ $(<"$HOME/.zshrc") == 'original zshrc' && $(<"$XDG_CONFIG_HOME/starship.toml") == 'original starship' ]]
+[[ ! -e "$navigation/navigation.zsh" && ! -e "$navigation/navigation.py" ]]
+[[ $(<"$XDG_DATA_HOME/zoxide/db.zo") == 'personal history' ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/lua/zsh_bootstrap/cheatsheet.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-autopairs.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-feedback.lua" ]]

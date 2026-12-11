@@ -18,6 +18,10 @@ detect_os() {
     DISTRO_ID="${ID:-unknown}"
     DISTRO_ID_LIKE="${ID_LIKE:-}"
     DISTRO_NAME="${PRETTY_NAME:-Linux}"
+    if [[ -n ${WSL_INTEROP:-} || ${OSTYPE:-} == linux* &&
+          $(< /proc/sys/kernel/osrelease) =~ [Mm]icrosoft ]]; then
+        DISTRO_NAME+=" (WSL)"
+    fi
 
     if command -v apt-get >/dev/null 2>&1; then
         PACKAGE_MANAGER="apt"
