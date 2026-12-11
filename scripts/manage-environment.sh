@@ -99,6 +99,12 @@ deploy_environment() {
     deploy_file starship "$SCRIPT_DIR/config/starship.toml" "$CONFIG_HOME/starship.toml"
     deploy_file vim "$SCRIPT_DIR/config/bash-script.vim" "$HOME/.vim/after/plugin/zsh-bootstrap-bash.vim" link
     deploy_file nvim "$SCRIPT_DIR/config/bash-script.vim" "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-bash.vim" link
+    deploy_file nvim-cheatsheet "$SCRIPT_DIR/config/nvim/lua/zsh_bootstrap/cheatsheet.lua" \
+        "$CONFIG_HOME/nvim/lua/zsh_bootstrap/cheatsheet.lua"
+    deploy_file nvim-cheatsheet-entries "$SCRIPT_DIR/config/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua" \
+        "$CONFIG_HOME/nvim/lua/zsh_bootstrap/cheatsheet_entries.lua"
+    deploy_file nvim-cheatsheet-plugin "$SCRIPT_DIR/config/nvim/after/plugin/zsh-bootstrap-cheatsheet.lua" \
+        "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-cheatsheet.lua"
     deploy_file cli "$SCRIPT_DIR/bin/zsh-bootstrap" "$HOME/.local/bin/zsh-bootstrap" link
 }
 
