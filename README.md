@@ -228,6 +228,27 @@ complétion après un point à votre configuration Java. Ajoutez
 `vim.g.zsh_bootstrap_java_completion = false` dans `init.lua` pour désactiver
 ce menu.
 
+## Blocs Java en texte grisé
+
+En mode Insertion, tapez un déclencheur seul sur sa ligne, puis appuyez
+sur **Tab** pour insérer le bloc. Par exemple, `if` donne `if () {` suivi
+du corps indenté et de l’accolade fermante. Le curseur se place dans la
+condition. Pour les blocs sans expression à saisir, il se place dans le corps.
+
+| Usage | Déclencheurs |
+| --- | --- |
+| Conditions et sélection | `if`, `elseif`, `else`, `switch`, `case`, `default` |
+| Boucles | `for`, `foreach`, `while`, `do` |
+| Exceptions et synchronisation | `try`, `trywith`, `catch`, `finally`, `synchronized` |
+| Types et déclarations | `class`, `interface`, `enum`, `record`, `annotation`, `module`, `static` |
+| Méthodes et constructeurs | `method`, `constructor`, `main` |
+
+`foreach` insère une boucle `for` améliorée et `trywith` un bloc
+`try` avec ressources. Les modèles `case` et `default` utilisent la
+syntaxe à flèche. Le nom de classe du constructeur et les autres éléments
+dépendant de votre code sont à renseigner. Pour désactiver les blocs Java,
+ajoutez `vim.g.zsh_bootstrap_java_snippets = false` dans `init.lua`.
+
 ## Blocs shell en texte grisé
 
 Sur une ligne d’un script shell, tapez `if`, `for`, `while` ou `case` en mode

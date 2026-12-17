@@ -482,6 +482,47 @@ local function smoke_shell_snippets()
     print("OK — blocs shell en texte grisé, insertion et comportement de Tab")
 end
 
+local function smoke_java_snippets()
+    local previous = api.nvim_get_current_buf()
+    local path = sandbox .. "/Blocks.java"
+    fn.writefile({ "class Blocks {", "  ", "  int ifCount;", "}" }, path)
+    cmd("edit! " .. fn.fnameescape(path))
+    vim.bo.shiftwidth, vim.bo.expandtab = 2, true
+    local ns = api.nvim_get_namespaces()["zsh-bootstrap/shell-snippets"]
+    local function expand(trigger)
+        api.nvim_buf_set_lines(0, 1, -1, false, { "  ", "  int ifCount;", "}" })
+        api.nvim_win_set_cursor(0, { 2, 0 })
+        send("A" .. trigger)
+        until_true("aperçu Java " .. trigger, function()
+            return #api.nvim_buf_get_extmarks(0, ns, 0, -1, {}) == 1
+        end)
+        check("  " .. trigger, api.nvim_get_current_line(), "aperçu Java sans insertion")
+        send("<Tab>")
+    end
+
+    expand("if")
+    check({ 2, #"  if (" }, api.nvim_win_get_cursor(0), "curseur dans la condition Java")
+    check({ "class Blocks {", "  if () {", "    ", "  }", "  int ifCount;", "}" },
+        api.nvim_buf_get_lines(0, 0, -1, false), "bloc if Java et indentation")
+    send("ready<Esc>")
+
+    expand("while")
+    check("  while () {", api.nvim_get_current_line(), "bloc while prioritaire sur le menu Java")
+    send("<Esc>")
+
+    expand("foreach")
+    check("  for ( : collection) {", api.nvim_get_current_line(), "boucle améliorée")
+    send("<Esc>")
+
+    expand("main")
+    check("  public static void main(String[] args) {", api.nvim_buf_get_lines(0, 1, 2, false)[1],
+        "signature main")
+    check({ 3, 4 }, api.nvim_win_get_cursor(0), "curseur dans le corps de main")
+    send("<Esc>")
+    cmd("buffer! " .. previous)
+    print("OK — blocs Java, aperçu, priorité de Tab et position du curseur")
+end
+
 local function test()
     if fn.has("nvim-0.5") == 1 then
         check(true, api.nvim_get_var("personal_init"), "init.lua personnel")
@@ -500,6 +541,7 @@ local function test()
     smoke_shell_completion()
     smoke_java_completion()
     smoke_shell_snippets()
+    smoke_java_snippets()
     vim.v.errmsg = ""
     resize(120, 45)
     local editor = api.nvim_get_current_win()

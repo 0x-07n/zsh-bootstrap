@@ -23,10 +23,10 @@ local function literal_at(row, col)
     return false
 end
 
-local function candidates(buf, prefix)
+local function candidates(buf, prefix, excluded)
     local matches, seen = {}, {}
     local function add(name)
-        if #name > #prefix and name:sub(1, #prefix) == prefix and not seen[name] then
+        if #name > #prefix and name:sub(1, #prefix) == prefix and not seen[name] and not excluded[name] then
             seen[name] = true
             matches[#matches + 1] = name
         end
@@ -59,6 +59,14 @@ local function begin_completion()
         return
     end
 
+    local excluded = {}
+    if vim.g.zsh_bootstrap_java_snippets ~= false and before:sub(1, start - 1):match("^%s*$") then
+        excluded = vim.g.zsh_bootstrap_java_block_triggers or {}
+        if excluded[prefix] then
+            return
+        end
+    end
+
     -- Several InsertCharPre events can run before scheduled callbacks execute.
     vim.schedule(function()
         if api.nvim_get_current_win() ~= win or api.nvim_get_current_buf() ~= buf
@@ -70,7 +78,7 @@ local function begin_completion()
             or api.nvim_get_current_line():sub(1, current[2]) ~= before then
             return
         end
-        local matches = candidates(buf, prefix)
+        local matches = candidates(buf, prefix, excluded)
         if #matches == 0 then
             return
         end
