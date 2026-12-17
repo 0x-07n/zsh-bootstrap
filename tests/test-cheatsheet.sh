@@ -111,6 +111,7 @@ bash "$checkout/uninstall.sh"
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-autopairs.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-feedback.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-shell-completion.lua" ]]
+[[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-java-completion.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-shell-snippets.lua" ]]
 [[ ! -e "$XDG_CONFIG_HOME/nvim/after/indent/markdown.vim" ]]
 [[ $(tail -n1 "$target") == '-- user changed this file' ]]

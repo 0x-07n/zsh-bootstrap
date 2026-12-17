@@ -215,6 +215,19 @@ résout pas la portée des fonctions ni les variables importées. Ajoutez
 `vim.g.zsh_bootstrap_shell_completion = false` dans `init.lua` pour
 désactiver ce menu.
 
+## Complétion Java
+
+Dans un fichier `.java`, tapez au moins deux caractères en mode Insertion.
+Neovim propose les identifiants repérés dans le fichier et les mots-clés
+Java correspondants. Continuez à taper pour filtrer, utilisez **Ctrl+N**
+ou **Ctrl+P** pour choisir, puis **Ctrl+Y** pour valider.
+
+La recherche se fait dans le texte du buffer et fonctionne sans JDK ni
+serveur de langage. Elle ignore la portée des déclarations et laisse la
+complétion après un point à votre configuration Java. Ajoutez
+`vim.g.zsh_bootstrap_java_completion = false` dans `init.lua` pour désactiver
+ce menu.
+
 ## Blocs shell en texte grisé
 
 Sur une ligne d’un script shell, tapez `if`, `for`, `while` ou `case` en mode

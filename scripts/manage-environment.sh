@@ -110,6 +110,8 @@ deploy_environment() {
         "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-feedback.lua"
     deploy_file nvim-shell-completion "$SCRIPT_DIR/config/nvim/after/plugin/zsh-bootstrap-shell-completion.lua" \
         "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-shell-completion.lua"
+    deploy_file nvim-java-completion "$SCRIPT_DIR/config/nvim/after/plugin/zsh-bootstrap-java-completion.lua" \
+        "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-java-completion.lua"
     deploy_file nvim-shell-snippets "$SCRIPT_DIR/config/nvim/after/plugin/zsh-bootstrap-shell-snippets.lua" \
         "$CONFIG_HOME/nvim/after/plugin/zsh-bootstrap-shell-snippets.lua"
     deploy_file nvim-markdown-indent "$SCRIPT_DIR/config/nvim/after/indent/markdown.vim" \

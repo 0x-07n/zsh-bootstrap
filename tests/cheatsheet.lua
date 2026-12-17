@@ -398,6 +398,45 @@ local function smoke_shell_completion()
     print("OK — complétion des variables shell, filtre, validation et accolades")
 end
 
+local function smoke_java_completion()
+    local previous = api.nvim_get_current_buf()
+    local path = sandbox .. "/Completion.java"
+    fn.writefile({ "class Completion {", "    int compteur;", "    void test() {",
+        "        ", "        // ", "        compteur.", "    }", "}" }, path)
+    cmd("edit! " .. fn.fnameescape(path))
+    check("java", vim.bo.filetype, "détection Java")
+    api.nvim_win_set_cursor(0, { 4, 0 })
+    local opts = vim.o.completeopt
+    send("Aco")
+    until_true("menu Java", function() return fn.pumvisible() == 1 end)
+    check("        co", api.nvim_get_current_line(), "aucune insertion automatique en Java")
+    check(-1, fn.complete_info({ "selected" }).selected, "aucune présélection Java")
+    check(opts, vim.o.completeopt, "options Java conservées")
+    send("mp<C-n><C-y><Esc>")
+    check("        compteur", api.nvim_get_current_line(), "validation de l’identifiant Java")
+
+    api.nvim_win_set_cursor(0, { 4, 0 })
+    send("A; ret")
+    until_true("mot-clé Java", function() return fn.pumvisible() == 1 end)
+    send("<C-n><C-y><Esc>")
+    check("        compteur; return", api.nvim_get_current_line(), "validation du mot-clé Java")
+
+    for _, row in ipairs({ 5, 6 }) do
+        api.nvim_win_set_cursor(0, { row, 0 })
+        send("Aco")
+        check(0, fn.pumvisible(), "aucun menu Java dans un commentaire ou après un point")
+        send("<Esc>")
+    end
+    vim.g.zsh_bootstrap_java_completion = false
+    api.nvim_win_set_cursor(0, { 4, 0 })
+    send("A co")
+    check(0, fn.pumvisible(), "désactivation du menu Java")
+    send("<Esc>")
+    vim.g.zsh_bootstrap_java_completion = nil
+    cmd("buffer! " .. previous)
+    print("OK — complétion Java, mots-clés, filtre, validation et contexte")
+end
+
 local function smoke_shell_snippets()
     local previous = api.nvim_get_current_buf()
     local path = sandbox .. "/shell-snippets.sh"
@@ -459,6 +498,7 @@ local function test()
     smoke_reindent()
     smoke_feedback()
     smoke_shell_completion()
+    smoke_java_completion()
     smoke_shell_snippets()
     vim.v.errmsg = ""
     resize(120, 45)
